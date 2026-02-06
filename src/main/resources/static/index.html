@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management System</title>
+
+    <style>
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 85%;
+            margin: 40px auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: #444;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #b52a37;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #007bff;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        tbody tr:hover {
+            background: #e9f2ff;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Management System</h1>
+
+    <!-- ADD STUDENT -->
+    <div class="card">
+        <h3>Add Student</h3>
+        <div class="form-row">
+            <input type="number" id="rollNo" placeholder="Roll No">
+            <input type="text" id="name" placeholder="Name">
+            <input type="text" id="branch" placeholder="Branch">
+            <input type="number" id="percentage" placeholder="Percentage">
+        </div>
+        <button class="btn-primary" onclick="addStudent()">Add Student</button>
+    </div>
+
+    <!-- UPDATE STUDENT -->
+    <div class="card" id="editCard" style="display:none;">
+        <h3>Update Student</h3>
+
+        <input type="hidden" id="editRollNo">
+
+        <div class="form-row">
+            <input type="text" id="editName" placeholder="Name">
+            <input type="text" id="editBranch" placeholder="Branch">
+            <input type="number" id="editPercentage" placeholder="Percentage">
+        </div>
+
+        <button class="btn-primary" onclick="updateStudent()">Save</button>
+        <button class="btn-secondary" onclick="closeEdit()">Cancel</button>
+    </div>
+
+    <!-- STUDENT TABLE -->
+    <div class="card">
+        <h3>All Students</h3>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Roll No</th>
+                <th>Name</th>
+                <th>Branch</th>
+                <th>Percentage</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function getStudents() {
+        fetch('/students')
+            .then(res => res.json())
+            .then(data => {
+                let tbody = document.getElementById('tableBody');
+                tbody.innerHTML = '';
+
+                data.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${s.rollNo}</td>
+                            <td>${s.name}</td>
+                            <td>${s.branch}</td>
+                            <td>${s.percentage ?? '-'}</td>
+                            <td>
+                                <button class="btn-primary"
+                                    onclick="editStudent(${s.rollNo}, '${s.name}', '${s.branch}', ${s.percentage})">
+                                    Update
+                                </button>
+                                <button class="btn-danger"
+                                    onclick="deleteStudent(${s.rollNo})">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+            });
+    }
+
+    function addStudent() {
+        let student = {
+            rollNo: parseInt(document.getElementById('rollNo').value),
+            name: document.getElementById('name').value,
+            branch: document.getElementById('branch').value,
+            percentage: parseFloat(document.getElementById('percentage').value)
+        };
+
+        fetch('/student/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(student)
+        }).then(() => getStudents());
+    }
+
+    function editStudent(rollNo, name, branch, percentage) {
+        document.getElementById('editCard').style.display = 'block';
+
+        document.getElementById('editRollNo').value = rollNo;
+        document.getElementById('editName').value = name;
+        document.getElementById('editBranch').value = branch;
+        document.getElementById('editPercentage').value = percentage;
+    }
+
+    function updateStudent() {
+        let rollNo = document.getElementById('editRollNo').value;
+
+        let student = {
+            name: document.getElementById('editName').value,
+            branch: document.getElementById('editBranch').value,
+            percentage: parseFloat(document.getElementById('editPercentage').value)
+        };
+
+        fetch('/student/update/' + rollNo, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(student)
+        }).then(() => {
+            closeEdit();
+            getStudents();
+        });
+    }
+
+    function deleteStudent(id) {
+        fetch('/student/delete/' + id, { method: 'DELETE' })
+            .then(() => getStudents());
+    }
+
+    function closeEdit() {
+        document.getElementById('editCard').style.display = 'none';
+    }
+
+    window.onload = getStudents;
+</script>
+
+</body>
+</html>
